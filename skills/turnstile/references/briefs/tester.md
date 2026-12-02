@@ -13,7 +13,7 @@ Environment: variant `{{variant}}`, desk `{{desk}}`, builds {{builds}} (stack-to
 
 ## Screens and states → Figma frames
 {{figma_frames}}
-Parity tolerance: {{tolerance}}. Copy source: {{copy_source}}.
+Parity tolerance: {{tolerance}}. Copy source: {{copy_source}}. Classify every parity fail `ours` / `existing` against the task-off control and bug only `ours` (the tester rule § Parity scope).
 Reference images: `evidence/{{story_id}}/<case>/figma.png` fetched with `curl -o` from the `__download_assets` export URL (png, scale 2), else the `__get_screenshot` URL, else the Figma REST export with `FIGMA_TOKEN` from your environment (if the lead exported it; it is never written anywhere). None works → `not_testable_here: no figma reference` for the affected rows and `--figma-parity not_testable_here`; never parity `pass` without `figma.png` (`{{skill_dir}}/references/tools/figma.md`).
 
 ## Evidence
