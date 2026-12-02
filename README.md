@@ -168,6 +168,9 @@ refused until `turnstile sync` (never rebase, never force). `turnstile pr add` a
   review submissions, resolving human threads and manual state edits unless the lead approved that exact action; a reply to a reviewer thread passes only for
   a classified thread (at once when the agent resolved it, with the lead's word when it needs the lead), and the re-request
   of a REWORK PR's thread authors passes once every thread has its reply and the head is clean (lead rule 2026-10-14).
+- Parity scope (lead rule 2026-12-02): a Figma parity deviation is a bug only in a component, style or layout the task created or
+  changed; the tester classifies each parity fail `ours` / `existing` against the task-off control and files `turnstile bug add` for
+  `ours` only (`existing` goes to "Existing UI, out of scope" in the report).
 - Story gates: whole-story deep review and environment testing against the test plan and the Figma design, before
   anything reaches human review.
 - Token discipline (lead rules 2026-10-19, 2026-10-26): every agent's model and effort come from the plugin defaults
