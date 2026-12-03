@@ -415,7 +415,7 @@ def check(cmd: str, cwd: str = ".", role: str = "") -> None:
             block("blocked by rule %s. '%s' writes into %s outside evidence/, reports/, briefs/ and boards/ (the rest is written by 'turnstile pass' "
                   "and, for plan.md/decisions.md, the Write tool). Reads (cat, grep, jq, git log/diff/show, cd) are fine." % (hit[0], hit[1][:60], mention))
 
-TURNSTILE_SUBS = {"pass", "reconcile", "status", "render-board", "jira-synced", "init", "plan-submitted", "bug", "brief", "threads", "pr", "config", "sync", "attach", "start", "board-url", "repo", "-h", "--help", "--version"}
+TURNSTILE_SUBS = {"pass", "reconcile", "status", "render-board", "jira-synced", "init", "plan-submitted", "bug", "brief", "threads", "pr", "config", "sync", "attach", "start", "board-url", "board-published", "repo", "-h", "--help", "--version"}
 
 def _turnstile_sub_ok(flat: str) -> bool:
     """R3-1: a turnstile invocation names its subcommand literally; `turnstile $(echo approve)` / `$X` spellings are refused."""

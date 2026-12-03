@@ -432,6 +432,21 @@ The hook list below describes a workspace session:
 - `guard_state_edit.py` blocks Edit/Write/MultiEdit on `state.json` and `ledger.md` (anywhere in a workspace session, or when the
   target lies in a workspace) unless the environment has `TURNSTILE_MIGRATION=1`.
 
+### Sync obligations and the Stop hook
+
+Every state write that renders the board records what is still owed in `delivery/.sync-pending.json` (per machine, git-ignored):
+`board: {path, url, sha256}` of the member board file, and `jira: [{ticket, status, pr}]` for every `JIRA:` line printed.
+`turnstile jira-synced <pr> "<status>"` removes the matching Jira item; a successful `Artifact` publish of the board file (PostToolUse
+hook `post_artifact.py`) or the CLI command `board-published` clears the board item, the hook only when the file still has the recorded
+sha256 (a board re-rendered since stays pending). `post_bash_sync.py` (PostToolUse on Bash) adds the current list as context after a
+turnstile write command and stays silent after `status`, `reconcile`, `brief`, `config list` and `--help`.
+
+`stop_sync.py` (Stop) blocks the end of a turn in a workspace while the file has items, with the exact list (`publish <path> → <url>`,
+`transition <ticket> → <status> via transitionJiraIssue, then turnstile jira-synced <pr> "<status>"`) and the `reports/*.md` newer than
+the last state write as "record the facts of reports/<name>"; reports alone never block. With `stop_hook_active` and an unchanged pending set it lets
+the turn end and shows the user a `systemMessage` naming what is still unsynced. Outside a workspace or with nothing pending it is
+silent; it never uses the network.
+
 ### Threat model
 
 The hooks, the ledger and `turnstile reconcile` are **defence in depth, not proof**. Everything runs as one OS user:
