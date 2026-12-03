@@ -45,9 +45,11 @@ def set_(delivery: Optional[pathlib.Path], assignment: str, epic: bool = False, 
         section, agent = config.parse_key(key)
         if key == "lead_word" and epic:
             raise TurnstileError("lead_word is the lead's own setting: turnstile config set lead_word=merge,reply (no --epic)")
+        if key == "lead_word_no_approval_repos" and epic:
+            raise TurnstileError("lead_word_no_approval_repos is the lead's own setting: turnstile config set lead_word_no_approval_repos=<org>/<repo> (no --epic)")
         if key == "flag" and not epic:
             raise TurnstileError("flag is epic state (one flag per epic): turnstile config set flag=<name> --epic")
-        reset = value.strip() == "default"
+        reset = value.strip() in ("default", "unset")
         parsed = None if reset else config.parse_value(key, value)
         verb = "unset" if reset else "set"
         if epic:

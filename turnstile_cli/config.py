@@ -10,8 +10,9 @@ SKILL_KEYS = ("review_skill", "story_review_skill", "send_skill")
 SKILL_DEFAULTS = {"review_skill": DEFAULT_REVIEW_SKILL, "story_review_skill": DEFAULT_REVIEW_SKILL, "send_skill": DEFAULT_SEND_SKILL}
 SKILL_RX = re.compile(r"^/(?:[\w][\w.-]*:)?[\w][\w.-]*$")
 KEYS_HELP = ("models.<agent>, review_skill, story_review_skill, send_skill, reviewers (comma-separated logins; empty = any human), jira_base_url, "
-             "chat_language, lead_word (merge,reply; user only), flag (epic only)")
+             "chat_language, lead_word (merge,reply; user only), lead_word_no_approval_repos (org/repo list; user only), flag (epic only)")
 LEAD_WORD_ACTIONS = ("merge", "reply")
+REPO_RX = re.compile(r"^[\w.-]+/[\w.-]+$")
 DEFAULT_CHAT_LANGUAGE = "English"
 JIRA_BASE_RX = re.compile(r"^https://[A-Za-z0-9][A-Za-z0-9.-]*(:\d+)?(/[\w./-]*)?$")
 LOGIN_RX = re.compile(r"^[A-Za-z0-9][A-Za-z0-9-]*$")
@@ -56,6 +57,9 @@ def _check_user_shape(data, p: pathlib.Path) -> dict:
     lw = data.get("lead_word")
     if lw is not None and not (isinstance(lw, list) and all(x in LEAD_WORD_ACTIONS for x in lw)):
         raise TurnstileError("user config %s: lead_word must be a list of %s (is %r)" % (p, ", ".join(LEAD_WORD_ACTIONS), lw))
+    nr = data.get("lead_word_no_approval_repos")
+    if nr is not None and not (isinstance(nr, list) and all(isinstance(x, str) and REPO_RX.match(x) for x in nr)):
+        raise TurnstileError("user config %s: lead_word_no_approval_repos must be a list of org/repo (is %r)" % (p, nr))
     return data
 
 def load_user() -> dict:
@@ -82,7 +86,7 @@ def parse_key(key: str) -> Tuple[str, Optional[str]]:
         if agent not in models.DEFAULTS:
             raise TurnstileError("unknown agent %r in %s (known: %s)" % (agent, key, ", ".join(sorted(models.DEFAULTS))))
         return "models", agent
-    if key in SKILL_KEYS or key in ("flag", "reviewers", "jira_base_url", "chat_language", "lead_word"):
+    if key in SKILL_KEYS or key in ("flag", "reviewers", "jira_base_url", "chat_language", "lead_word", "lead_word_no_approval_repos"):
         return key, None
     raise TurnstileError("unknown config key %r (allowed: %s)" % (key, KEYS_HELP))
 
@@ -112,6 +116,12 @@ def parse_value(key: str, value: str):
         if bad:
             raise TurnstileError("lead_word takes %s (got %s)" % (", ".join(LEAD_WORD_ACTIONS), ", ".join(bad)))
         return sorted(set(actions))
+    if key == "lead_word_no_approval_repos":
+        repos = [x.strip() for x in value.split(",") if x.strip()]
+        bad = [x for x in repos if not REPO_RX.match(x)]
+        if bad or not repos:
+            raise TurnstileError("lead_word_no_approval_repos takes org/repo names, comma-separated (got %s)" % (", ".join(bad) or repr(value)))
+        return sorted(set(repos))
     if key == "chat_language":
         lang = value.strip()
         if not lang or "\n" in lang or len(lang) > 40:
@@ -186,6 +196,8 @@ def effective(data: Optional[dict] = None, user: Optional[dict] = None) -> dict:
     else:
         out["chat_language"] = {"value": DEFAULT_CHAT_LANGUAGE, "source": "default"}
     out["lead_word"] = {"value": list(user.get("lead_word") or []), "source": "user" if user.get("lead_word") else "default"}
+    nr = user.get("lead_word_no_approval_repos") or []
+    out["lead_word_no_approval_repos"] = {"value": list(nr), "source": "user" if nr else "default"}
     return out
 
 def lead_word_actions(user: Optional[dict] = None) -> set:
@@ -193,6 +205,13 @@ def lead_word_actions(user: Optional[dict] = None) -> set:
     try:
         user = load_user() if user is None else user
         return set(_check_user_shape(user, user_path()).get("lead_word") or [])
+    except TurnstileError:
+        return set()
+
+def lead_word_no_approval_repos(user: Optional[dict] = None) -> set:
+    try:
+        user = load_user() if user is None else user
+        return set(_check_user_shape(user, user_path()).get("lead_word_no_approval_repos") or [])
     except TurnstileError:
         return set()
 
@@ -229,7 +248,8 @@ def _source_note(agent: str, entry: dict) -> str:
 def lines(eff: dict) -> list:
     out = ["models.%s = %s (%s)" % (a, fmt_resolved(a, m), _source_note(a, m)) for a, m in eff["models"].items()]
     return out + ["%s = %s (%s)" % (k, eff[k]["value"], eff[k]["source"]) for k in SKILL_KEYS] + ["reviewers = %s (%s)" % (fmt_reviewers(eff), eff["reviewers"]["source"]), "jira_base_url = %s (%s)" % (eff["jira_base_url"]["value"], eff["jira_base_url"]["source"]), "chat_language = %s (%s)" % (eff["chat_language"]["value"], eff["chat_language"]["source"]), "flag = %s (%s)" % (eff["flag"]["value"] or "none", eff["flag"]["source"]),
-            "lead_word = %s (%s)" % (",".join(eff["lead_word"]["value"]) or "none", eff["lead_word"]["source"])]
+            "lead_word = %s (%s)" % (",".join(eff["lead_word"]["value"]) or "none", eff["lead_word"]["source"]),
+            "lead_word_no_approval_repos = %s (%s)" % (",".join(eff["lead_word_no_approval_repos"]["value"]) or "none", eff["lead_word_no_approval_repos"]["source"])]
 
 def one_line(eff: dict) -> str:
     overrides = ["%s models.%s" % (m["source"], a) for a, m in eff["models"].items() if m["source"] != "default"]

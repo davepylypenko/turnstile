@@ -456,6 +456,11 @@ def _merge_target(seg: str):
     num = MERGE_NUMBER.search(seg[m.end():])
     return (repo.group(1), repo.group(2), num.group(1)) if repo and num else None
 
+def _no_approval_repo(org: str, repo: str) -> bool:
+    sys.path.insert(0, str(plugin_root()))
+    from turnstile_cli import config
+    return "%s/%s" % (org, repo) in config.lead_word_no_approval_repos()
+
 def _merge_unapproved(org: str, repo: str, number: str):
     """Lead rule 2026-11-27: a merge needs at least one human approval on the current head (the author cannot approve)."""
     try:
@@ -481,7 +486,7 @@ def _lead_word_merge(flat: str, role: str) -> bool:
         target = _merge_target(s)
         if target is None:
             block("blocked by rule merge-target. Name the PR literally: gh pr merge <n> --repo <org>/<repo>, so the guard can check its approvals.")
-        why = _merge_unapproved(*target)
+        why = None if _no_approval_repo(target[0], target[1]) else _merge_unapproved(*target)
         if why:
             block("blocked by rule merge-unapproved. %s: request the review and wait for an approval before merging." % why)
     return True
