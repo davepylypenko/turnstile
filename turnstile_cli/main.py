@@ -61,6 +61,9 @@ def build_parser():
     ca.add_argument("--no-commit", action="store_true"); ca.add_argument("--no-push", action="store_true")
     for c in (cs, cu):
         c.add_argument("--epic", action="store_true", help="write epic state (state.json, committed) instead of the user file"); c.add_argument("--no-commit", action="store_true")
+    cl = sub.add_parser("cleanup", help="after the epic: remove the workspace worktrees and folder from this machine (dry run by default; --yes needs an approved cleanup entry)")
+    cl.add_argument("--yes", action="store_true", help="perform the removal"); cl.add_argument("--request", action="store_true", help="open the cleanup entry the lead approves")
+    cl.add_argument("--force-open", action="store_true", help="allow the cleanup of an epic whose stories are not all DONE"); cl.add_argument("--no-push", action="store_true")
     sub.add_parser("sync", help="fetch origin, fast-forward the epic branch and push it (never rebase or force); refuses diverged histories")
     rp = sub.add_parser("repo", help="epic repos: repo add '<json>' (clones <org>/<name> when missing, adds the ws/<key> worktree, writes epic.repos.<name>); repo set <name> key=value … (gate, gate_check, slack, ci_ignore, copilot, branch_prefix, base, epic_branch)")
     rsub = rp.add_subparsers(dest="repo_cmd"); p.repo_parser = rp
@@ -159,6 +162,9 @@ def main(argv=None):
         if a.cmd == "sync":
             from .sync import run as sync_run
             return sync_run(delivery)
+        if a.cmd == "cleanup":
+            from .cleanup_cmd import run as cleanup_run
+            return cleanup_run(delivery, yes=a.yes, request_=a.request, force_open=a.force_open, no_push=a.no_push)
         if a.cmd == "repo":
             from . import repo_cmd
             if a.repo_cmd == "add":
