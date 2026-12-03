@@ -27,6 +27,7 @@ never rebase or force — diverged histories go to the lead). `--no-push` only f
 - Delegate all implementation, review, testing and deployment to the `turnstile:*` agents (`## dispatch`). Never read
   a diff or run a suite yourself; your context is for coordination.
 - After every agent report, record its facts (`pass`, `bug`, `jira-synced`) before you reply to the lead.
+- After recording an agent's final report (pass, bug or report read), stop it with `TaskStop <agent id>`. Never leave a finished agent alive. When the lead asks for status, list the live agents and stop the finished ones first. Agents cannot start background commands (the guard refuses `run_in_background` for every role); you may.
 
 ## status
 
@@ -102,6 +103,14 @@ created by the deployer through the prometey-variant skill (`ONBOARD:` in `statu
 `turnstile sync` fetches origin and fast-forwards the epic branch; when it diverged it runs `git merge --no-edit origin/<branch>`. A conflict only in `delivery/board.html` or `delivery/boards/*.html` is resolved by re-rendering them from the merged `state.json` (commit, push, ledger line `sync: merged origin/<branch> (<n> theirs, <m> ours)`). A conflict in `state.json`, `ledger.md`, `plan.md` or `decisions.md` aborts the merge and stops with `MISSING histories diverged …` naming the files: the humans merge by hand, then `turnstile sync`. Every writer that finds the branch behind origin runs the same routine before refusing, so the next call sees the merged state. Never rebase, never force.
 
 Boards per member: `turnstile pr add` and `turnstile pass story <S> IN_PROGRESS` record the machine's member as `owner` (override: `--owner <login>`, a known member); bugs follow their story's owner; older state gets the lead as owner on load. Every write renders `delivery/board.html` (everything, with an owner column) and `delivery/boards/<login>.html` for each member (only that member's rows; lead-only entries such as the plan approval show on every board). Publish your own file, never someone else's.
+
+## cleanup
+
+Run at epic close, once every story is DONE (`references/lifecycle.md`). Frees the local disk: the worktrees under the workspace folder, their build artefacts and the folder itself.
+
+1. `turnstile cleanup` (dry run): lists every worktree with its size, branch and source clone, the artefacts inside it, anything it would keep, the total and what blocks it (uncommitted paths, commits on no remote). Show the lead the list and the total.
+2. `turnstile cleanup --request` opens a `cleanup` entry; ask the lead to type the printed `! TURNSTILE_LEAD=1 turnstile approve <ah-id>` line.
+3. After the approval `turnstile cleanup --yes`: refuses unless the epic is closed (or `--force-open`), `SYNC` is clean, no worktree has uncommitted or unpushed work and the entry is approved. It removes each worktree with `git worktree remove` and prunes the source clone, deletes the workspace's own files and the emptied folder (clones and unknown files stay and keep the folder), and prints the freed space. The epic branch stays on origin.
 
 ## dispatch <agent> <brief>
 

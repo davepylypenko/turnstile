@@ -17,7 +17,7 @@ class SkillFiles(unittest.TestCase):
     def test_skill_md_short_with_frontmatter_and_commands(self):
         text = (SKILL / "SKILL.md").read_text(); fm = parse_frontmatter(text)
         self.assertEqual(fm["name"], "turnstile"); self.assertTrue(len(fm["description"]) > 60)
-        self.assertLessEqual(len(text.splitlines()), 215)
+        self.assertLessEqual(len(text.splitlines()), 225)
         for h in ["## start", "## status", "## pass", "## dispatch", "## story-gate", "## plan"]: self.assertIn(h, text)
         self.assertNotIn("## init", text); self.assertNotIn("## attach", text)
         for cli in ["turnstile status", "turnstile pass", "! TURNSTILE_LEAD=1 turnstile approve", "turnstile jira-synced", "turnstile plan-submitted",

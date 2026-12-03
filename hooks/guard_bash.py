@@ -415,7 +415,7 @@ def check(cmd: str, cwd: str = ".", role: str = "") -> None:
             block("blocked by rule %s. '%s' writes into %s outside evidence/, reports/, briefs/ and boards/ (the rest is written by 'turnstile pass' "
                   "and, for plan.md/decisions.md, the Write tool). Reads (cat, grep, jq, git log/diff/show, cd) are fine." % (hit[0], hit[1][:60], mention))
 
-TURNSTILE_SUBS = {"pass", "reconcile", "status", "render-board", "jira-synced", "init", "plan-submitted", "bug", "brief", "threads", "pr", "config", "sync", "attach", "start", "board-url", "repo", "-h", "--help", "--version"}
+TURNSTILE_SUBS = {"pass", "reconcile", "status", "render-board", "jira-synced", "init", "plan-submitted", "bug", "brief", "threads", "pr", "config", "sync", "attach", "start", "board-url", "repo", "cleanup", "-h", "--help", "--version"}
 
 def _turnstile_sub_ok(flat: str) -> bool:
     """R3-1: a turnstile invocation names its subcommand literally; `turnstile $(echo approve)` / `$X` spellings are refused."""
@@ -439,7 +439,11 @@ def _turnstile_sub_ok(flat: str) -> bool:
             return False
     return True
 
+CLEANUP_YES = re.compile(r"(?:\bturnstile|turnstile_cli)\s+(?:--delivery[=\s]\S+\s+)?cleanup\b[^\n;&|]*\s--yes\b")
+
 def _check(flat: str, role: str = "") -> None:
+    if role and CLEANUP_YES.search(flat):
+        block("blocked by rule cleanup-yes. `turnstile cleanup --yes` deletes the workspace and runs only from the orchestrator, after the lead approved the cleanup entry.")
     for name, rx in ROLE_RULES.get(role, []):
         if re.search(rx, flat, re.I | re.M):
             block("blocked by rule %s. The %s role cannot run this: %s." % (name, role, ROLE_HINT.get(role, "report it instead")))
@@ -888,7 +892,12 @@ def main():
         if managed(cwd):
             block("malformed hook payload (no tool_input.command); failing closed.")
         sys.exit(0)
-    check(ti["command"], cwd, agent_role(p))
+    role = agent_role(p)
+    if role and ti.get("run_in_background") is True and managed(cwd):
+        block("blocked by rule agent-background. The %s role cannot start a background command: a finished agent that still holds a background shell "
+              "stays alive and keeps notifying the orchestrator. Run ONE blocking foreground command with the Bash timeout parameter (up to 600000 ms) "
+              "and call it again if it expires." % role)
+    check(ti["command"], cwd, role)
     sys.exit(0)
 
 if __name__ == "__main__":

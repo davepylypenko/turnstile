@@ -49,6 +49,8 @@ startable); two stories run at once only when the approved `plan.md` lists them 
 has its own branch, stack, slot and tester run. Human review receives a story's units only after DONE (or with
 `human_review: per_pr` set by the lead in `plan.md` for a legacy story).
 
+Epic close: when every story is DONE and its PRs are merged, run the SKILL.md `## cleanup` procedure to free the local disk.
+
 Trunk mode (`stories.<S>.mode: trunk`, default `epic.story_mode`): the PR rows above apply unchanged except that `ON_HUMAN_REVIEW`
 does not wait for the story (every PR merges into the repo base behind `epic.flag`; `pr add` requires that base unless
 `--stacked-on`). The story rows change: **IN_PROGRESS** ends when every PR is **MERGED**; **INTEGRATION_REVIEW** records the
