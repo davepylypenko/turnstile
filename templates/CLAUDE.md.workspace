@@ -26,4 +26,6 @@ knowledge worktree. Plugin: `turnstile` — invoke the `turnstile` skill first i
   origin" run `turnstile sync` (never rebase or force; diverged histories wait for the lead).
 - Agent models/effort and the review skills come from `turnstile config list` (user file > epic state > defaults); a chat
   instruction like "use my /x-review skill" or "reviewer on sonnet" becomes `turnstile config set <key>=<value> [--epic]`.
+- The board and Jira are part of every state change: the turn does not end while sync obligations are pending (`delivery/.sync-pending.json`;
+  the Stop hook lists them); the lead never has to ask for either.
 - Chat with the lead in {{chat_language}}. Code, commits, PRs, tickets and docs in English.

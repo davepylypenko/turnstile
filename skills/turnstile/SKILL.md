@@ -26,7 +26,7 @@ never rebase or force — diverged histories go to the lead). `--no-push` only f
 - A question from the lead is a question: answer and propose, act on a command.
 - Delegate all implementation, review, testing and deployment to the `turnstile:*` agents (`## dispatch`). Never read
   a diff or run a suite yourself; your context is for coordination.
-- After every agent report, record its facts (`pass`, `bug`, `jira-synced`) before you reply to the lead.
+- After every agent report, record its facts (`pass`, `bug`, `jira-synced`) before you reply to the lead. Board and Jira are part of every state change: the turn does not end while `delivery/.sync-pending.json` has items (the Stop hook blocks); the lead never has to ask.
 
 ## status
 

@@ -369,7 +369,8 @@ class BashGuard(unittest.TestCase):
         self.assertEqual([m for m in matchers if "slack" in m.lower()], [])  # 2026-11-05: no PreToolUse gate on Slack sends
         self.assertFalse((ROOT / "hooks" / "guard_slack.py").exists())
         post = h["PostToolUse"]
-        self.assertEqual(len(post), 1); self.assertIn("post_slack.py", post[0]["hooks"][0]["command"])
+        self.assertEqual([m["matcher"] for m in post[1:]], ["Artifact", "Bash"]); self.assertIn("post_slack.py", post[0]["hooks"][0]["command"])
+        self.assertIn("stop_sync.py", h["Stop"][0]["hooks"][0]["command"]); self.assertTrue(h["Stop"][0]["hooks"][0]["command"].endswith("|| exit 0"))
         import re
         for tool in ("mcp__plugin_slack_slack__slack_send_message", "mcp__plugin_slack_slack__slack_send_message_draft", "mcp__plugin_slack_slack__slack_schedule_message"):
             self.assertTrue(re.fullmatch(post[0]["matcher"], tool), tool)

@@ -33,6 +33,7 @@ def build_parser():
     js.add_argument("--assignee-name", help="display name for the ledger and the board (with --assignee)")
     ap = sub.add_parser("approve", help="record the lead's approval of an awaiting_human entry"); ap.add_argument("ah_id")
     sub.add_parser("render-board", help="render board.html from state.json")
+    sub.add_parser("board-published", help="clear the pending board publish obligation by hand (the Artifact hook does it when the rendered file was published)")
     rc = sub.add_parser("reconcile", help="read-only drift check against GitHub"); rc.add_argument("--json", action="store_true")
     stp = sub.add_parser("status", help="reconcile + where we are")
     stp.add_argument("--brief", action="store_true", help="only SYNC, the PRs/stories whose state or head changed since the previous status, the awaiting list and the anomalies")
@@ -196,6 +197,9 @@ def main(argv=None):
         if a.cmd == "jira-synced":
             from .pass_cmd import jira_synced
             return jira_synced(delivery, a.ident, a.status, no_push=a.no_push, assignee=a.assignee, assignee_name=a.assignee_name)
+        if a.cmd == "board-published":
+            from . import obligations
+            return obligations.board_published_cmd(delivery)
         if a.cmd == "approve":
             from .pass_cmd import approve
             return approve(delivery, a.ah_id)
@@ -203,6 +207,8 @@ def main(argv=None):
             from . import board, state
             files = board.render_files(state.load(delivery / "state.json").data)
             board.write_files(delivery, files)
+            from . import obligations
+            obligations.record(delivery, state.load(delivery / "state.json").data)
             print("OK rendered %s" % ", ".join(str(delivery / rel) for rel in files)); return 0
         if a.cmd in ("reconcile", "status"):
             from .reconcile import cli

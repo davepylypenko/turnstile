@@ -94,6 +94,8 @@ def main():
                     (delivery / rel).parent.mkdir(parents=True, exist_ok=True)
                     st_mod.write_atomic(delivery / rel, page)
             io.git_commit(delivery, "turnstile: " + line)
+            from turnstile_cli import obligations
+            obligations.record(delivery, st.data)
         except Exception as e:
             warn("send recorded in state.json and ledger.md but not committed (%s); the next pass commits delivery/." % e)
 

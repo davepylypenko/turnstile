@@ -1,11 +1,11 @@
 import copy, datetime, os, pathlib, re, subprocess
 from dataclasses import dataclass
 from typing import Dict, List, Optional
-from . import state as st_mod, rules, ledger, threads, sync, members
+from . import state as st_mod, rules, ledger, threads, sync, members, obligations
 from .errors import TurnstileError, StaleStateError
 
 GITATTRIBUTES = "ledger.md merge=union\n"
-GITIGNORE = ".*.tmp\n.sync.json\n.workspace.json\n.status-cache.json\n"
+GITIGNORE = ".*.tmp\n.sync.json\n.workspace.json\n.status-cache.json\n.sync-pending.json\n"
 HEAD_VERIFIED_TARGETS = ("READY", "ON_HUMAN_REVIEW", "APPROVED", "MERGED")
 APPROVED_VIA = "member-terminal"  # a member types the approve command in the Claude Code prompt with the `!` prefix
 
@@ -441,7 +441,7 @@ class _Snapshot:
             else:
                 st_mod.write_atomic(p, text)
 
-def _side_effects(delivery: pathlib.Path, st: "st_mod.State", lines: List[str], io: IO, no_commit: bool, no_push: bool = False, gated: bool = False) -> None:
+def _side_effects(delivery: pathlib.Path, st: "st_mod.State", lines: List[str], io: IO, no_commit: bool, no_push: bool = False, gated: bool = False, owe_sync: bool = True) -> None:
     """validate happened → fetch + behind-origin guard → render board in memory → write state + ledger + board → git commit →
     push the epic branch; on commit failure restore the three files from the in-memory snapshot so the disk equals the last
     committed state; a failed push is a WARN recorded in .sync.json."""
@@ -471,6 +471,11 @@ def _side_effects(delivery: pathlib.Path, st: "st_mod.State", lines: List[str], 
         snap.restore()
         st.loaded_digest = st_mod.digest(snap.before["state.json"] or "")
         raise TurnstileError("git commit failed: %s" % e)
+    if html is not None:
+        try:
+            obligations.record(delivery, st.data, owe_sync)
+        except Exception as e:
+            print("WARN sync obligations not recorded: %s" % e)
     if not no_commit:
         sync.push(io, delivery, branch, no_push)
 
@@ -641,6 +646,8 @@ def run(delivery: pathlib.Path, kind: str, ident: str, target: str, o: Options, 
             print(n)
         if jira_line:
             print(jira_line)
+            if kind == "pr":
+                obligations.add_jira(delivery, ident, data["prs"][ident])
         print(members.board_line(data, delivery))
         print("OK " + summary)
         return 0
@@ -680,6 +687,7 @@ def jira_synced(delivery: pathlib.Path, ident: str, status: str, io: Optional[IO
                 pr["jira"]["assignee"] = {"account_id": assignee, "name": assignee_name or None, "at": _now()}
                 summary += " · assignee %s" % (assignee_name or assignee)
             _side_effects(delivery, st, [summary], io, False, no_push)
+        obligations.remove_jira(delivery, ident)
         print("OK jira %s synced" % ident)
         return 0
     except TurnstileError as e:

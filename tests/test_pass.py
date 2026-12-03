@@ -121,7 +121,7 @@ class PassCmd(unittest.TestCase):
         self.assertEqual(self.io.renders, 1)
         self.assertEqual(len(self.io.commits), 1)
         self.assertTrue((self.d / ".gitattributes").read_text().startswith("ledger.md merge=union"))
-        self.assertEqual((self.d / ".gitignore").read_text().splitlines(), [".*.tmp", ".sync.json", ".workspace.json", ".status-cache.json"])
+        self.assertEqual((self.d / ".gitignore").read_text().splitlines(), [".*.tmp", ".sync.json", ".workspace.json", ".status-cache.json", ".sync-pending.json"])
         self.assertTrue((self.d / ".state.lock").exists())  # tracked, empty; init creates it, pass repairs it
 
     def test_state_since_is_stamped_on_every_state_change_only(self):

@@ -108,7 +108,7 @@ def run(delivery, agent: str, name: str, var_list: List[str], force: bool = Fals
             if out.exists() and not force:
                 raise TurnstileError("briefs/%s.md exists (use --force to overwrite)" % name)
             out.parent.mkdir(parents=True, exist_ok=True); out.write_text(text)
-            _side_effects(delivery, st, ["brief %s for %s" % (name, agent)], io, no_commit, no_push)
+            _side_effects(delivery, st, ["brief %s for %s" % (name, agent)], io, no_commit, no_push, owe_sync=False)
         report = delivery / "reports" / (name + ".md")
         print(models.agent_line(agent, eff["models"][agent])); print("BRIEF: %s" % out.resolve()); print("REPORT: %s" % report.resolve())
         print("PROMPT: Read and execute %s. Write your report to %s. Reply with at most 8 lines." % (out.resolve(), report.resolve()))
